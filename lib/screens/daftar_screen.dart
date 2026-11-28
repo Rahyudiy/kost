@@ -12,10 +12,7 @@ import 'form_expense_screen.dart';
 class DaftarScreen extends StatelessWidget {
   const DaftarScreen({super.key});
 
-  Future<void> _openEditForm(
-    BuildContext context,
-    ExpenseModel expense,
-  ) async {
+  Future<void> _openEditForm(BuildContext context, ExpenseModel expense) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => FormExpenseScreen(existingExpense: expense),
@@ -32,7 +29,7 @@ class DaftarScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Hapus Transaksi'),
+          title: const Text('Hapus Pengeluaran'),
           content: Text(
             'Hapus pengeluaran ${expense.kategori} sebesar '
             '${Formatters.rupiah(expense.nominal)}?',
@@ -53,6 +50,10 @@ class DaftarScreen extends StatelessWidget {
 
     if (confirmed == true) {
       await provider.deleteExpense(expense.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
+      );
     }
   }
 
