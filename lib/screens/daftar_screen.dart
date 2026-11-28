@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:kost/models/expense_model.dart';
+import 'package:kost/providers/expense_provider.dart';
+import 'package:kost/screens/form_expense_screen.dart';
+import 'package:kost/utils/app_constants.dart';
+import 'package:kost/utils/formatters.dart';
+import 'package:kost/widgets/expense_list_tile.dart';
+import 'package:kost/widgets/month_selector.dart';
 import 'package:provider/provider.dart';
-
-import '../models/expense_model.dart';
-import '../providers/expense_provider.dart';
-import '../utils/formatters.dart';
-import '../widgets/expense_list_tile.dart';
-import '../widgets/month_selector.dart';
-import 'form_expense_screen.dart';
 
 /// Halaman Daftar Transaksi: pengelompokan per tanggal, total harian, dan filter bulan.
 class DaftarScreen extends StatelessWidget {
@@ -30,10 +30,7 @@ class DaftarScreen extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Hapus Pengeluaran'),
-          content: Text(
-            'Hapus pengeluaran ${expense.kategori} sebesar '
-            '${Formatters.rupiah(expense.nominal)}?',
-          ),
+          content: const Text('Hapus pengeluaran ini?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -86,14 +83,20 @@ class DaftarScreen extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 56,
-                          color: theme.colorScheme.onSurfaceVariant,
+                        Image.asset(
+                          AppAssets.emptyState,
+                          height: 120,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Icon(
+                              Icons.receipt_long_rounded,
+                              size: 64,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Belum ada pengeluaran di bulan ini',
+                          'Belum ada catatan pengeluaran di bulan ini',
                           style: theme.textTheme.titleMedium,
                           textAlign: TextAlign.center,
                         ),
