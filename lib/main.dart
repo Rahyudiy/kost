@@ -30,9 +30,9 @@ class KostApp extends StatelessWidget {
         title: 'Catatan Pengeluaran Kos',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-          textTheme: GoogleFonts.poppinsTextTheme(),
           useMaterial3: true,
+          colorSchemeSeed: const Color(0xFF26A69A),
+          fontFamily: GoogleFonts.poppins().fontFamily,
         ),
         home: const MainNavigation(),
       ),
