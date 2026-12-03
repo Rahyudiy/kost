@@ -32,7 +32,7 @@ class KostApp extends StatelessWidget {
         theme: ThemeData(
           useMaterial3: true,
           colorSchemeSeed: const Color(0xFF26A69A),
-          fontFamily: GoogleFonts.poppins().fontFamily,
+          textTheme: GoogleFonts.poppinsTextTheme(),
         ),
         home: const MainNavigation(),
       ),

@@ -7,10 +7,7 @@ import 'package:kost/utils/formatters.dart';
 import 'package:kost/widgets/daily_expense_group.dart';
 import 'package:provider/provider.dart';
 
-enum _ExpenseSortOrder {
-  latest,
-  highestAmount,
-}
+enum _ExpenseSortOrder { latest, highestAmount }
 
 class DaftarScreen extends StatefulWidget {
   const DaftarScreen({super.key});
@@ -47,24 +44,22 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
     if (picked != null && context.mounted) {
       context.read<ExpenseProvider>().setSelectedMonth(
-            DateTime(picked.year, picked.month),
-          );
+        DateTime(picked.year, picked.month),
+      );
     }
   }
 
   void _jumpToCurrentMonth(BuildContext context) {
     final now = DateTime.now();
-    context
-        .read<ExpenseProvider>()
-        .setSelectedMonth(DateTime(now.year, now.month));
+    context.read<ExpenseProvider>().setSelectedMonth(
+      DateTime(now.year, now.month),
+    );
   }
 
   Future<void> _openAddExpense(BuildContext context) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const FormExpenseScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const FormExpenseScreen()),
     );
   }
 
@@ -132,14 +127,15 @@ class _DaftarScreenState extends State<DaftarScreen> {
         if (!matchesCategory) return false;
 
         if (normalizedQuery.isEmpty) return true;
-        final categoryMatch =
-            item.kategori.toLowerCase().contains(normalizedQuery);
+        final categoryMatch = item.kategori.toLowerCase().contains(
+          normalizedQuery,
+        );
         final noteMatch = item.catatan.toLowerCase().contains(normalizedQuery);
         final amountMatch =
             item.nominal.toString().contains(normalizedQuery) ||
-                Formatters.rupiah(item.nominal)
-                    .toLowerCase()
-                    .contains(normalizedQuery);
+            Formatters.rupiah(item.nominal)
+                .toLowerCase()
+                .contains(normalizedQuery);
 
         return categoryMatch || noteMatch || amountMatch;
       }).toList();
@@ -156,10 +152,14 @@ class _DaftarScreenState extends State<DaftarScreen> {
     if (_sortOrder == _ExpenseSortOrder.highestAmount) {
       final sortedEntries = resultMap.entries.toList()
         ..sort((a, b) {
-          final totalA =
-              a.value.fold<double>(0.0, (sum, item) => sum + item.nominal);
-          final totalB =
-              b.value.fold<double>(0.0, (sum, item) => sum + item.nominal);
+          final totalA = a.value.fold<double>(
+            0.0,
+            (sum, item) => sum + item.nominal,
+          );
+          final totalB = b.value.fold<double>(
+            0.0,
+            (sum, item) => sum + item.nominal,
+          );
           return totalB.compareTo(totalA);
         });
       return {for (final entry in sortedEntries) entry.key: entry.value};
@@ -172,7 +172,9 @@ class _DaftarScreenState extends State<DaftarScreen> {
     if (items.isEmpty) return null;
     final totalsByCategory = <String, double>{};
     for (final item in items) {
-      final key = item.kategori.trim().isEmpty ? 'Lainnya' : item.kategori.trim();
+      final key = item.kategori.trim().isEmpty
+          ? 'Lainnya'
+          : item.kategori.trim();
       totalsByCategory[key] = (totalsByCategory[key] ?? 0.0) + item.nominal;
     }
 
@@ -203,25 +205,26 @@ class _DaftarScreenState extends State<DaftarScreen> {
           if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
     }.toList();
 
-    final activeCategory =
-        categories.contains(_selectedCategory) ? _selectedCategory : 'Semua';
+    final activeCategory = categories.contains(_selectedCategory)
+        ? _selectedCategory
+        : 'Semua';
 
     final filteredMap = _filterAndSortGroupedEntries(rawEntries);
     final filteredEntries = filteredMap.entries.toList();
 
-    final allFilteredItems = [
-      for (final items in filteredMap.values) ...items,
-    ];
+    final allFilteredItems = [for (final items in filteredMap.values) ...items];
     final totalFilteredAmount = allFilteredItems.fold<double>(
       0.0,
       (sum, item) => sum + item.nominal,
     );
     final activeDaysCount = filteredEntries.length;
-    final avgPerActiveDay =
-        activeDaysCount == 0 ? 0.0 : totalFilteredAmount / activeDaysCount;
+    final avgPerActiveDay = activeDaysCount == 0
+        ? 0.0
+        : totalFilteredAmount / activeDaysCount;
     final topCategorySummary = _findTopCategorySummary(allFilteredItems);
 
-    final hasActiveFilter = _searchQuery.trim().isNotEmpty ||
+    final hasActiveFilter =
+        _searchQuery.trim().isNotEmpty ||
         activeCategory != 'Semua' ||
         _sortOrder != _ExpenseSortOrder.latest;
 
@@ -338,12 +341,14 @@ class _DaftarScreenState extends State<DaftarScreen> {
                     decoration: BoxDecoration(
                       color: _sortOrder == _ExpenseSortOrder.highestAmount
                           ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.55),
+                          : colorScheme.surfaceContainerHighest.withValues(
+                              alpha: 0.55,
+                            ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: colorScheme.outlineVariant
-                            .withValues(alpha: 0.6),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.6,
+                        ),
                       ),
                     ),
                     child: Icon(
@@ -375,7 +380,7 @@ class _DaftarScreenState extends State<DaftarScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               itemCount: categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final category = categories[index];
                 final selected = activeCategory == category;
@@ -561,7 +566,7 @@ class _EmptyExpenseState extends StatelessWidget {
               width: 140,
               height: 140,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Icon(
+              errorBuilder: (_, _, _) => Icon(
                 hasActiveFilter
                     ? Icons.search_off_rounded
                     : Icons.receipt_long_rounded,
