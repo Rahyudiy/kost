@@ -4,174 +4,189 @@ import 'package:kost/providers/expense_provider.dart';
 import 'package:kost/screens/form_expense_screen.dart';
 import 'package:kost/utils/app_constants.dart';
 import 'package:kost/utils/formatters.dart';
-import 'package:kost/widgets/expense_list_tile.dart';
-import 'package:kost/widgets/month_selector.dart';
+import 'package:kost/widgets/daily_expense_group.dart';
 import 'package:provider/provider.dart';
 
-/// Halaman Daftar Transaksi: pengelompokan per tanggal, total harian, dan filter bulan.
 class DaftarScreen extends StatelessWidget {
   const DaftarScreen({super.key});
 
-  Future<void> _openEditForm(BuildContext context, ExpenseModel expense) async {
-    await Navigator.of(context).push<bool>(
+  Future<void> _pickMonth(BuildContext context, DateTime currentMonth) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(currentMonth.year, currentMonth.month, 1),
+      firstDate: DateTime(2020, 1, 1),
+      lastDate: DateTime(now.year + 5, 12, 31),
+      helpText: 'Pilih bulan transaksi',
+    );
+    if (picked != null && context.mounted) {
+      context.read<ExpenseProvider>().setSelectedMonth(
+            DateTime(picked.year, picked.month),
+          );
+    }
+  }
+
+  Future<void> _handleEdit(BuildContext context, ExpenseModel item) async {
+    await Navigator.push(
+      context,
       MaterialPageRoute(
-        builder: (_) => FormExpenseScreen(existingExpense: expense),
+        builder: (_) => FormExpenseScreen(existingExpense: item),
       ),
     );
   }
 
-  Future<void> _confirmDelete(
-    BuildContext context,
-    ExpenseProvider provider,
-    ExpenseModel expense,
-  ) async {
+  Future<void> _handleDelete(BuildContext context, ExpenseModel item) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Hapus Pengeluaran'),
-          content: const Text('Hapus pengeluaran ini?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Hapus'),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus pengeluaran ini?'),
+        content: Text(
+          '${item.kategori} • ${Formatters.rupiah(item.nominal)} akan dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
     );
 
-    if (confirmed == true) {
-      await provider.deleteExpense(expense.id);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
-      );
+    if (confirmed == true && context.mounted) {
+      await context.read<ExpenseProvider>().deleteExpense(item.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
+          );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
-    final theme = Theme.of(context);
+    final groupedEntries = provider.groupedExpensesByDate.entries.toList();
+    final textTheme = Theme.of(context).textTheme;
 
-    if (provider.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    final grouped = provider.groupedExpensesByDate;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: MonthSelector(
-            selectedMonth: provider.selectedMonth,
-            onPrevious: provider.previousMonth,
-            onNext: provider.nextMonth,
-          ),
-        ),
-        Expanded(
-          child: grouped.isEmpty
-              ? Center(
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Daftar Pengeluaran'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  tooltip: 'Bulan sebelumnya',
+                  onPressed: provider.previousMonth,
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _pickMonth(context, provider.selectedMonth),
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Image.asset(
-                          AppAssets.emptyState,
-                          height: 120,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.receipt_long_rounded,
-                              size: 64,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
                         Text(
-                          'Belum ada catatan pengeluaran di bulan ini',
-                          style: theme.textTheme.titleMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Tekan tombol + untuk mencatat pengeluaran baru.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          Formatters.bulanTahun(provider.selectedMonth),
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
-                          textAlign: TextAlign.center,
                         ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.calendar_month_rounded, size: 18),
                       ],
                     ),
                   ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: grouped.length,
-                  itemBuilder: (context, index) {
-                    final date = grouped.keys.elementAt(index);
-                    final items = grouped[date]!;
-                    final dailyTotal = provider.totalHarian(items);
-
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest
-                                  .withValues(alpha: 0.5),
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(12),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  Formatters.tanggalLengkap(date),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  Formatters.rupiah(dailyTotal),
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          for (int i = 0; i < items.length; i++) ...[
-                            if (i > 0) const Divider(height: 1),
-                            ExpenseListTile(
-                              expense: items[i],
-                              onTap: () => _openEditForm(context, items[i]),
-                              onDelete: () =>
-                                  _confirmDelete(context, provider, items[i]),
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
                 ),
+                IconButton(
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  tooltip: 'Bulan berikutnya',
+                  onPressed: provider.nextMonth,
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: provider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : groupedEntries.isEmpty
+                    ? _EmptyExpenseState(textTheme: textTheme)
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: groupedEntries.length,
+                        itemBuilder: (context, index) {
+                          final entry = groupedEntries[index];
+                          final date = entry.key;
+                          final items = entry.value;
+                          return DailyExpenseGroup(
+                            date: date,
+                            items: items,
+                            dailyTotal: provider.totalHarian(items),
+                            onEditItem: (item) => _handleEdit(context, item),
+                            onDeleteItem: (item) => _handleDelete(context, item),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyExpenseState extends StatelessWidget {
+  const _EmptyExpenseState({required this.textTheme});
+
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              AppAssets.emptyState,
+              width: 140,
+              height: 140,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.receipt_long_rounded,
+                size: 72,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Belum ada catatan pengeluaran di bulan ini',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
