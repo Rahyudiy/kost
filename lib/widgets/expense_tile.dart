@@ -15,12 +15,141 @@ class ExpenseTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
+  Future<void> _showDetailSheet(
+    BuildContext context,
+    dynamic categoryInfo,
+    String trimmedNote,
+  ) async {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
+                    child: Icon(
+                      categoryInfo.icon,
+                      color: categoryInfo.color,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.kategori,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          Formatters.tanggalLengkap(item.tanggal),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nominal',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      Formatters.rupiah(item.nominal),
+                      style: textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    if (trimmedNote.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Catatan',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        trimmedNote,
+                        style: textTheme.bodyMedium,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        onDelete();
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Hapus'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        onEdit();
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Ubah'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final categoryInfo = AppConstants.getCategoryInfo(item.kategori);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final hasNote = item.catatan.trim().isNotEmpty;
+    final trimmedNote = item.catatan.trim();
+    final hasNote = trimmedNote.isNotEmpty;
 
     return Dismissible(
       key: ValueKey(item.id),
@@ -39,7 +168,7 @@ class ExpenseTile extends StatelessWidget {
         ),
       ),
       child: ListTile(
-        onTap: onEdit,
+        onTap: () => _showDetailSheet(context, categoryInfo, trimmedNote),
         leading: CircleAvatar(
           backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
           child: Icon(
@@ -53,7 +182,7 @@ class ExpenseTile extends StatelessWidget {
         ),
         subtitle: hasNote
             ? Text(
-                item.catatan.trim(),
+                trimmedNote,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall,
@@ -67,12 +196,14 @@ class ExpenseTile extends StatelessWidget {
               style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.edit_outlined, size: 19),
               tooltip: 'Ubah',
               onPressed: onEdit,
             ),
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, size: 20),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.delete_outline_rounded, size: 19),
               tooltip: 'Hapus',
               onPressed: onDelete,
             ),
