@@ -47,8 +47,8 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
     if (picked != null && context.mounted) {
       context.read<ExpenseProvider>().setSelectedMonth(
-        DateTime(picked.year, picked.month),
-      );
+            DateTime(picked.year, picked.month),
+          );
     }
   }
 
@@ -196,9 +196,108 @@ class _DaftarScreenState extends State<DaftarScreen> {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      body: Column(
-        children: [
+    final categories = <String>{
+      'Semua',
+      for (final entry in rawEntries)
+        for (final item in entry.value)
+          if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
+    }.toList();
+
+    final activeCategory =
+        categories.contains(_selectedCategory) ? _selectedCategory : 'Semua';
+
+    final filteredMap = _filterAndSortGroupedEntries(rawEntries);
+    final filteredEntries = filteredMap.entries.toList();
+
+    final allFilteredItems = [
+      for (final items in filteredMap.values) ...items,
+    ];
+    final totalFilteredAmount = allFilteredItems.fold<double>(
+      0.0,
+      (sum, item) => sum + item.nominal,
+    );
+    final activeDaysCount = filteredEntries.length;
+    final avgPerActiveDay =
+        activeDaysCount == 0 ? 0.0 : totalFilteredAmount / activeDaysCount;
+    final topCategorySummary = _findTopCategorySummary(allFilteredItems);
+
+    final hasActiveFilter = _searchQuery.trim().isNotEmpty ||
+        activeCategory != 'Semua' ||
+        _sortOrder != _ExpenseSortOrder.latest;
+
+    final showJumpToCurrentMonth = !_isCurrentMonth(provider.selectedMonth);
+
+    final listStateKey = ValueKey(
+      '${provider.selectedMonth.year}-${provider.selectedMonth.month}-$activeCategory-$_searchQuery-${_sortOrder.name}-${filteredEntries.length}',
+    );
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded),
+                tooltip: 'Bulan sebelumnya',
+                onPressed: provider.previousMonth,
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _pickMonth(context, provider.selectedMonth),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            Formatters.bulanTahun(provider.selectedMonth),
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.calendar_month_rounded, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (showJumpToCurrentMonth) ...[
+                    const SizedBox(width: 4),
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      label: const Text('Bulan ini'),
+                      onPressed: () => _jumpToCurrentMonth(context),
+                    ),
+                  ],
+                ],
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded),
+                tooltip: 'Bulan berikutnya',
+                onPressed: provider.nextMonth,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: _MonthlySummaryCard(
+            totalAmount: totalFilteredAmount,
+            transactionCount: allFilteredItems.length,
+            avgPerActiveDay: avgPerActiveDay,
+            topCategorySummary: topCategorySummary,
+            isFiltered: hasActiveFilter,
+          ),
+        ),
+        if (rawEntries.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -276,7 +375,7 @@ class _DaftarScreenState extends State<DaftarScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               itemCount: categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final category = categories[index];
                 final selected = activeCategory == category;
@@ -462,8 +561,10 @@ class _EmptyExpenseState extends StatelessWidget {
               width: 140,
               height: 140,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.receipt_long_rounded,
+              errorBuilder: (_, __, ___) => Icon(
+                hasActiveFilter
+                    ? Icons.search_off_rounded
+                    : Icons.receipt_long_rounded,
                 size: 72,
                 color: colorScheme.onSurfaceVariant,
               ),
