@@ -71,6 +71,9 @@ class AppConstants {
     );
   }
 
+  static ExpenseCategoryInfo getCategoryConfig(String categoryName) =>
+      getCategoryInfo(categoryName);
+
   static IconData getIcon(String categoryName) =>
       getCategoryInfo(categoryName).icon;
 

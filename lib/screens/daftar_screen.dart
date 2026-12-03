@@ -21,8 +21,8 @@ class DaftarScreen extends StatelessWidget {
     );
     if (picked != null && context.mounted) {
       context.read<ExpenseProvider>().setSelectedMonth(
-            DateTime(picked.year, picked.month),
-          );
+        DateTime(picked.year, picked.month),
+      );
     }
   }
 
@@ -75,9 +75,6 @@ class DaftarScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daftar Pengeluaran'),
-      ),
       body: Column(
         children: [
           Padding(
@@ -126,23 +123,23 @@ class DaftarScreen extends StatelessWidget {
             child: provider.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : groupedEntries.isEmpty
-                    ? _EmptyExpenseState(textTheme: textTheme)
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        itemCount: groupedEntries.length,
-                        itemBuilder: (context, index) {
-                          final entry = groupedEntries[index];
-                          final date = entry.key;
-                          final items = entry.value;
-                          return DailyExpenseGroup(
-                            date: date,
-                            items: items,
-                            dailyTotal: provider.totalHarian(items),
-                            onEditItem: (item) => _handleEdit(context, item),
-                            onDeleteItem: (item) => _handleDelete(context, item),
-                          );
-                        },
-                      ),
+                ? _EmptyExpenseState(textTheme: textTheme)
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: groupedEntries.length,
+                    itemBuilder: (context, index) {
+                      final entry = groupedEntries[index];
+                      final date = entry.key;
+                      final items = entry.value;
+                      return DailyExpenseGroup(
+                        date: date,
+                        items: items,
+                        dailyTotal: provider.totalHarian(items),
+                        onEditItem: (item) => _handleEdit(context, item),
+                        onDeleteItem: (item) => _handleDelete(context, item),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -170,7 +167,7 @@ class _EmptyExpenseState extends StatelessWidget {
               width: 140,
               height: 140,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Icon(
+              errorBuilder: (_, _, _) => Icon(
                 Icons.receipt_long_rounded,
                 size: 72,
                 color: colorScheme.onSurfaceVariant,
