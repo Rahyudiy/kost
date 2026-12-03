@@ -49,3 +49,4 @@ app.*.map.json
 
 # Abaikan file konteks AI pribadi tiap anggota
 MCP_*.md
+CONTEXT_*.md
