@@ -1,11 +1,23 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import 'package:kost/models/expense_model.dart';
 import 'package:kost/providers/expense_provider.dart';
+import 'package:kost/providers/recurring_bill_provider.dart';
 import 'package:kost/screens/form_expense_screen.dart';
 import 'package:kost/utils/app_constants.dart';
 import 'package:kost/utils/formatters.dart';
 import 'package:kost/widgets/daily_expense_group.dart';
-import 'package:provider/provider.dart';
+import 'package:kost/widgets/interactive_category_chart.dart';
+import 'package:kost/widgets/recurring_bill_section.dart';
+
+// TODO(phase2-integration): Hapus extension sementara ini setelah Ngurah menambahkan
+// getter filteredExpensesByMonth langsung di ExpenseProvider.
+extension _ExpenseProviderFilteredMonthCompat on ExpenseProvider {
+  List<ExpenseModel> get filteredExpensesByMonth => filteredExpenses;
+}
 
 enum _ExpenseSortOrder { latest, highestAmount }
 
@@ -22,9 +34,31 @@ class _DaftarScreenState extends State<DaftarScreen> {
   String _selectedCategory = 'Semua';
   _ExpenseSortOrder _sortOrder = _ExpenseSortOrder.latest;
 
+  // TODO(phase2-integration): Hapus fallback _localBillProvider setelah Ngurah
+  // mendaftarkan RecurringBillProvider()..loadBills() di MultiProvider lib/main.dart.
+  RecurringBillProvider? _localBillProvider;
+  bool _hasAncestorBillProvider = false;
+  bool _checkedBillProvider = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checkedBillProvider) {
+      _checkedBillProvider = true;
+      try {
+        context.read<RecurringBillProvider>();
+        _hasAncestorBillProvider = true;
+      } on ProviderNotFoundException {
+        _hasAncestorBillProvider = false;
+        _localBillProvider = RecurringBillProvider()..loadBills();
+      }
+    }
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
+    _localBillProvider?.dispose();
     super.dispose();
   }
 
@@ -72,7 +106,10 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
   }
 
-  Future<void> _handleDelete(BuildContext context, ExpenseModel item) async {
+  Future<void> _handleDeleteWithDialog(
+    BuildContext context,
+    ExpenseModel item,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -94,15 +131,103 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
 
     if (confirmed == true && context.mounted) {
-      await context.read<ExpenseProvider>().deleteExpense(item.id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
-          );
-      }
+      await _deleteWithUndo(context, item);
     }
+  }
+
+  Future<void> _deleteWithUndo(
+    BuildContext context,
+    ExpenseModel item,
+  ) async {
+    final deletedItem = item;
+    final expenseProvider = context.read<ExpenseProvider>();
+    await expenseProvider.deleteExpense(deletedItem.id);
+    if (!context.mounted) return;
+
+    final itemLabel = deletedItem.catatan.trim().isNotEmpty
+        ? deletedItem.catatan.trim()
+        : deletedItem.kategori;
+
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$itemLabel dihapus'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () => expenseProvider.addExpense(deletedItem),
+          ),
+        ),
+      );
+  }
+
+  Widget _buildDismissibleExpense(
+    BuildContext context,
+    ExpenseModel expense,
+    Widget child,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.primaryContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.edit_outlined,
+              color: colorScheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Ubah',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.errorContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Hapus',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.delete_outline,
+              color: colorScheme.onErrorContainer,
+            ),
+          ],
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await _handleEdit(context, expense);
+          return false;
+        }
+        return true;
+      },
+      onDismissed: (direction) {
+        if (direction == DismissDirection.endToStart) {
+          _deleteWithUndo(context, expense);
+        }
+      },
+      child: child,
+    );
   }
 
   void _resetFilters() {
@@ -112,6 +237,23 @@ class _DaftarScreenState extends State<DaftarScreen> {
       _selectedCategory = 'Semua';
       _sortOrder = _ExpenseSortOrder.latest;
     });
+  }
+
+  Map<DateTime, List<ExpenseModel>> _groupExpensesByDate(
+    List<ExpenseModel> expenses,
+  ) {
+    final grouped = SplayTreeMap<DateTime, List<ExpenseModel>>(
+      (a, b) => b.compareTo(a),
+    );
+    for (final expense in expenses) {
+      final dateKey = DateTime(
+        expense.tanggal.year,
+        expense.tanggal.month,
+        expense.tanggal.day,
+      );
+      grouped.putIfAbsent(dateKey, () => []).add(expense);
+    }
+    return grouped;
   }
 
   Map<DateTime, List<ExpenseModel>> _filterAndSortGroupedEntries(
@@ -191,18 +333,17 @@ class _DaftarScreenState extends State<DaftarScreen> {
     return '$topCategory • ${Formatters.rupiah(topAmount)}';
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildContent(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
-    final rawEntries = provider.groupedExpensesByDate.entries.toList();
+    final monthlyExpenses = provider.filteredExpensesByMonth;
+    final rawEntries = _groupExpensesByDate(monthlyExpenses).entries.toList();
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
     final categories = <String>{
       'Semua',
-      for (final entry in rawEntries)
-        for (final item in entry.value)
-          if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
+      for (final item in monthlyExpenses)
+        if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
     }.toList();
 
     final activeCategory = categories.contains(_selectedCategory)
@@ -229,10 +370,6 @@ class _DaftarScreenState extends State<DaftarScreen> {
         _sortOrder != _ExpenseSortOrder.latest;
 
     final showJumpToCurrentMonth = !_isCurrentMonth(provider.selectedMonth);
-
-    final listStateKey = ValueKey(
-      '${provider.selectedMonth.year}-${provider.selectedMonth.month}-$activeCategory-$_searchQuery-${_sortOrder.name}-${filteredEntries.length}',
-    );
 
     return Column(
       children: [
@@ -290,156 +427,180 @@ class _DaftarScreenState extends State<DaftarScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: _MonthlySummaryCard(
-            totalAmount: totalFilteredAmount,
-            transactionCount: allFilteredItems.length,
-            avgPerActiveDay: avgPerActiveDay,
-            topCategorySummary: topCategorySummary,
-            isFiltered: hasActiveFilter,
-          ),
-        ),
-        if (rawEntries.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _searchQuery = value),
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Cari kategori, catatan, atau nominal...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                      suffixIcon: _searchQuery.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              tooltip: 'Hapus pencarian',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            ),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                PopupMenuButton<_ExpenseSortOrder>(
-                  tooltip: 'Urutkan transaksi',
-                  initialValue: _sortOrder,
-                  onSelected: (value) => setState(() => _sortOrder = value),
-                  icon: Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: _sortOrder == _ExpenseSortOrder.highestAmount
-                          ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest.withValues(
-                              alpha: 0.55,
-                            ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.6,
-                        ),
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.sort_rounded,
-                      size: 20,
-                      color: _sortOrder == _ExpenseSortOrder.highestAmount
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurface,
-                    ),
-                  ),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(
-                      value: _ExpenseSortOrder.latest,
-                      child: Text('Urutkan: Terbaru'),
-                    ),
-                    PopupMenuItem(
-                      value: _ExpenseSortOrder.highestAmount,
-                      child: Text('Urutkan: Nominal Tertinggi'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final category = categories[index];
-                final selected = activeCategory == category;
-                return ChoiceChip(
-                  label: Text(category),
-                  selected: selected,
-                  onSelected: (_) {
-                    setState(() => _selectedCategory = category);
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
         const Divider(height: 1),
         Expanded(
           child: provider.isLoading
               ? const Center(child: CircularProgressIndicator())
-              : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: KeyedSubtree(
-                    key: listStateKey,
-                    child: filteredEntries.isEmpty
-                        ? _EmptyExpenseState(
-                            textTheme: textTheme,
-                            colorScheme: colorScheme,
-                            hasActiveFilter: hasActiveFilter,
-                            onResetFilter: _resetFilters,
-                            onAddExpense: () => _openAddExpense(context),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            itemCount: filteredEntries.length,
-                            itemBuilder: (context, index) {
-                              final entry = filteredEntries[index];
-                              final date = entry.key;
-                              final items = entry.value;
-                              final groupTotal = hasActiveFilter
-                                  ? items.fold<double>(
-                                      0.0,
-                                      (sum, item) => sum + item.nominal,
-                                    )
-                                  : provider.totalHarian(items);
-                              return DailyExpenseGroup(
-                                date: date,
-                                items: items,
-                                dailyTotal: groupTotal,
-                                onEditItem: (item) =>
-                                    _handleEdit(context, item),
-                                onDeleteItem: (item) =>
-                                    _handleDelete(context, item),
-                              );
-                            },
-                          ),
-                  ),
+              : ListView(
+                  padding: const EdgeInsets.only(top: 10, bottom: 24),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      child: _MonthlySummaryCard(
+                        totalAmount: totalFilteredAmount,
+                        transactionCount: allFilteredItems.length,
+                        avgPerActiveDay: avgPerActiveDay,
+                        topCategorySummary: topCategorySummary,
+                        isFiltered: hasActiveFilter,
+                      ),
+                    ),
+                    const RecurringBillSection(),
+                    InteractiveCategoryChart(expenses: monthlyExpenses),
+                    if (monthlyExpenses.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                onChanged: (value) =>
+                                    setState(() => _searchQuery = value),
+                                textInputAction: TextInputAction.search,
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Cari kategori, catatan, atau nominal...',
+                                  prefixIcon: const Icon(
+                                    Icons.search_rounded,
+                                    size: 20,
+                                  ),
+                                  suffixIcon: _searchQuery.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                          ),
+                                          tooltip: 'Hapus pencarian',
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() => _searchQuery = '');
+                                          },
+                                        ),
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            PopupMenuButton<_ExpenseSortOrder>(
+                              tooltip: 'Urutkan transaksi',
+                              initialValue: _sortOrder,
+                              onSelected: (value) =>
+                                  setState(() => _sortOrder = value),
+                              icon: Container(
+                                padding: const EdgeInsets.all(9),
+                                decoration: BoxDecoration(
+                                  color:
+                                      _sortOrder ==
+                                          _ExpenseSortOrder.highestAmount
+                                      ? colorScheme.primaryContainer
+                                      : colorScheme.surfaceContainerHighest
+                                            .withValues(alpha: 0.55),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: colorScheme.outlineVariant
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.sort_rounded,
+                                  size: 20,
+                                  color:
+                                      _sortOrder ==
+                                          _ExpenseSortOrder.highestAmount
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurface,
+                                ),
+                              ),
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: _ExpenseSortOrder.latest,
+                                  child: Text('Urutkan: Terbaru'),
+                                ),
+                                PopupMenuItem(
+                                  value: _ExpenseSortOrder.highestAmount,
+                                  child: Text('Urutkan: Nominal Tertinggi'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: categories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final category = categories[index];
+                            final selected = activeCategory == category;
+                            return ChoiceChip(
+                              label: Text(category),
+                              selected: selected,
+                              onSelected: (_) {
+                                setState(() => _selectedCategory = category);
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (filteredEntries.isEmpty)
+                      _EmptyExpenseState(
+                        textTheme: textTheme,
+                        colorScheme: colorScheme,
+                        hasActiveFilter: hasActiveFilter,
+                        onResetFilter: _resetFilters,
+                        onAddExpense: () => _openAddExpense(context),
+                      )
+                    else
+                      ...filteredEntries.map((entry) {
+                        final date = entry.key;
+                        final items = entry.value;
+                        final groupTotal = hasActiveFilter
+                            ? items.fold<double>(
+                                0.0,
+                                (sum, item) => sum + item.nominal,
+                              )
+                            : provider.totalHarian(items);
+                        return DailyExpenseGroup(
+                          key: ValueKey(date.toIso8601String()),
+                          date: date,
+                          items: items,
+                          dailyTotal: groupTotal,
+                          onEditItem: (item) => _handleEdit(context, item),
+                          onDeleteItem: (item) =>
+                              _handleDeleteWithDialog(context, item),
+                          itemWrapper: (item, child) =>
+                              _buildDismissibleExpense(context, item, child),
+                        );
+                      }),
+                  ],
                 ),
         ),
       ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasAncestorBillProvider || _localBillProvider == null) {
+      return _buildContent(context);
+    }
+
+    return ChangeNotifierProvider<RecurringBillProvider>.value(
+      value: _localBillProvider!,
+      child: Builder(builder: _buildContent),
     );
   }
 }
