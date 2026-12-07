@@ -5,7 +5,8 @@ import 'package:provider/provider.dart';
 import '../providers/expense_provider.dart';
 import '../widgets/budget_summary_card.dart';
 import '../widgets/category_pie_chart.dart';
-import '../widgets/month_selector.dart';
+import '../widgets/month_switcher_bar.dart';
+import '../widgets/safe_to_spend_card.dart';
 
 /// Halaman Beranda: ringkasan budget, alert >80%, pie chart kategori, dan ekspor teks.
 class BerandaScreen extends StatelessWidget {
@@ -57,24 +58,29 @@ class BerandaScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        MonthSelector(
-          selectedMonth: provider.selectedMonth,
-          onPrevious: provider.previousMonth,
-          onNext: provider.nextMonth,
+        const MonthSwitcherBar(),
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: KeyedSubtree(
+            key: ValueKey(provider.selectedMonthKey),
+            child: BudgetSummaryCard(
+              monthlyBudget: provider.monthlyBudget,
+              totalExpense: provider.totalMonthlyExpense,
+              remainingBudget: provider.remainingBudget,
+              usagePercentage: provider.persentasePenggunaan,
+              isNearOrOverBudget: provider.isNearOrOverBudget,
+              isOverBudget: provider.isOverBudget,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
-        BudgetSummaryCard(
-          monthlyBudget: provider.monthlyBudget,
-          totalExpense: provider.totalPengeluaranBulanIni,
-          remainingBudget: provider.sisaBudget,
-          usagePercentage: provider.persentasePenggunaan,
-          isNearOrOverBudget: provider.isNearOrOverBudget,
-          isOverBudget: provider.isOverBudget,
-        ),
+        const SafeToSpendCard(),
+        // TODO(phase2-integration): Tampilkan widget SavingsJarCard() saat integrasi tim
         const SizedBox(height: 12),
         CategoryPieChart(
           categoryTotals: provider.pengeluaranPerKategori,
-          totalExpense: provider.totalPengeluaranBulanIni,
+          totalExpense: provider.totalMonthlyExpense,
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(

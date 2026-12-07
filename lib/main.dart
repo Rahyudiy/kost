@@ -25,6 +25,7 @@ class KostApp extends StatelessWidget {
         ChangeNotifierProvider<ExpenseProvider>(
           create: (_) => expenseProvider ?? (ExpenseProvider()..loadData()),
         ),
+        // TODO(phase2-integration): Daftarkan RecurringBillProvider()..loadBills() & SavingsProvider()..loadGoals() saat integrasi tim
       ],
       child: MaterialApp(
         title: 'Catatan Pengeluaran Kos',

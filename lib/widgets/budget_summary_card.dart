@@ -74,14 +74,21 @@ class BudgetSummaryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              Formatters.rupiah(remainingBudget),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: remainingBudget < 0
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.onSurface,
-              ),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: remainingBudget),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) {
+                return Text(
+                  Formatters.rupiah(value),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: remainingBudget < 0
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurface,
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
             ClipRRect(
@@ -97,9 +104,16 @@ class BudgetSummaryCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _MetricColumn(
-                  label: 'Total Pengeluaran',
-                  value: Formatters.rupiah(totalExpense),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: totalExpense),
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) {
+                    return _MetricColumn(
+                      label: 'Total Pengeluaran',
+                      value: Formatters.rupiah(value),
+                    );
+                  },
                 ),
                 _MetricColumn(
                   label: 'Target Budget',
