@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/expense_provider.dart';
 import 'screens/main_navigation.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
   runApp(const KostApp());
 }
 
@@ -30,11 +38,7 @@ class KostApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Catatan Pengeluaran Kos',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorSchemeSeed: const Color(0xFF26A69A),
-          textTheme: GoogleFonts.poppinsTextTheme(),
-        ),
+        theme: AppTheme.lightTheme,
         home: const MainNavigation(),
       ),
     );
