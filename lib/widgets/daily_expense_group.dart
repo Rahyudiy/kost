@@ -11,7 +11,6 @@ class DailyExpenseGroup extends StatefulWidget {
     required this.dailyTotal,
     required this.onEditItem,
     required this.onDeleteItem,
-    this.itemWrapper,
   });
 
   final DateTime date;
@@ -19,7 +18,6 @@ class DailyExpenseGroup extends StatefulWidget {
   final double dailyTotal;
   final ValueChanged<ExpenseModel> onEditItem;
   final ValueChanged<ExpenseModel> onDeleteItem;
-  final Widget Function(ExpenseModel item, Widget child)? itemWrapper;
 
   @override
   State<DailyExpenseGroup> createState() => _DailyExpenseGroupState();
@@ -95,14 +93,13 @@ class _DailyExpenseGroupState extends State<DailyExpenseGroup> {
                 ? Column(
                     children: [
                       const Divider(height: 1),
-                      ...widget.items.map((item) {
-                        final tile = ExpenseTile(
+                      ...widget.items.map(
+                        (item) => ExpenseTile(
                           item: item,
                           onEdit: () => widget.onEditItem(item),
                           onDelete: () => widget.onDeleteItem(item),
-                        );
-                        return widget.itemWrapper?.call(item, tile) ?? tile;
-                      }),
+                        ),
+                      ),
                     ],
                   )
                 : const SizedBox.shrink(),
