@@ -242,232 +242,240 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: Form(
               key: _formKey,
-              child: ListView(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer.withValues(
-                        alpha: 0.35,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer.withValues(
+                          alpha: 0.35,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: colorScheme.primary.withValues(alpha: 0.3),
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: colorScheme.primary.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _nominalController,
-                          builder: (context, value, _) {
-                            final parsed = double.tryParse(value.text.trim());
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Nominal Pengeluaran',
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                                if (parsed != null && parsed > 0)
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _nominalController,
+                            builder: (context, value, _) {
+                              final parsed = double.tryParse(value.text.trim());
+                              return Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
                                   Text(
-                                    Formatters.rupiah(parsed),
+                                    'Nominal Pengeluaran',
                                     style: theme.textTheme.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.onSurface,
                                     ),
                                   ),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _nominalController,
-                          enabled: !_isSubmitting,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.next,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
+                                  if (parsed != null && parsed > 0)
+                                    Text(
+                                      Formatters.rupiah(parsed),
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colorScheme.primary,
+                                          ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _nominalController,
+                            enabled: !_isSubmitting,
+                            keyboardType: TextInputType.number,
+                            textInputAction: TextInputAction.next,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: 'Nominal (Rp)',
+                              hintText: 'Contoh: 25000',
+                              prefixText: 'Rp ',
+                              filled: true,
+                              fillColor: colorScheme.surface,
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Nominal wajib diisi';
+                              }
+                              final parsed = double.tryParse(value.trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Nominal harus lebih dari 0';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: _quickNominals.map((amount) {
+                              return ActionChip(
+                                label: Text(Formatters.rupiah(amount)),
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => _applyQuickNominal(amount),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Kategori',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    CategorySelector(
+                      selectedCategory: _selectedCategory,
+                      enabled: !_isSubmitting,
+                      onSelected: (category) {
+                        setState(() => _selectedCategory = category);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        Text(
+                          'Tanggal & Waktu',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
                             color: colorScheme.onSurface,
                           ),
-                          decoration: InputDecoration(
-                            labelText: 'Nominal (Rp)',
-                            hintText: 'Contoh: 25000',
-                            prefixText: 'Rp ',
-                            filled: true,
-                            fillColor: colorScheme.surface,
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Nominal wajib diisi';
-                            }
-                            final parsed = double.tryParse(value.trim());
-                            if (parsed == null || parsed <= 0) {
-                              return 'Nominal harus lebih dari 0';
-                            }
-                            return null;
-                          },
                         ),
-                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
-                          runSpacing: 6,
-                          children: _quickNominals.map((amount) {
-                            return ActionChip(
-                              label: Text(Formatters.rupiah(amount)),
-                              onPressed: _isSubmitting
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Hari ini'),
+                              selected: isToday,
+                              onSelected: _isSubmitting
                                   ? null
-                                  : () => _applyQuickNominal(amount),
-                            );
-                          }).toList(),
+                                  : (_) => _setQuickDate(0),
+                            ),
+                            ChoiceChip(
+                              label: const Text('Kemarin'),
+                              selected: isYesterday,
+                              onSelected: _isSubmitting
+                                  ? null
+                                  : (_) => _setQuickDate(1),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Kategori',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  CategorySelector(
-                    selectedCategory: _selectedCategory,
-                    enabled: !_isSubmitting,
-                    onSelected: (category) {
-                      setState(() => _selectedCategory = category);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      Text(
-                        'Tanggal & Waktu',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('Hari ini'),
-                            selected: isToday,
-                            onSelected: _isSubmitting
-                                ? null
-                                : (_) => _setQuickDate(0),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Kemarin'),
-                            selected: isYesterday,
-                            onSelected: _isSubmitting
-                                ? null
-                                : (_) => _setQuickDate(1),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final dateField = InkWell(
-                        onTap: _isSubmitting ? null : _pickDate,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: 'Tanggal',
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 6),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final dateField = InkWell(
+                          onTap: _isSubmitting ? null : _pickDate,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              labelText: 'Tanggal',
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              suffixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 20,
+                              ),
                             ),
-                            suffixIcon: const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 20,
+                            child: Text(
+                              Formatters.tanggalLengkap(_selectedDate),
                             ),
                           ),
-                          child: Text(Formatters.tanggalLengkap(_selectedDate)),
-                        ),
-                      );
+                        );
 
-                      final timeField = InkWell(
-                        onTap: _isSubmitting ? null : _pickTime,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: 'Jam',
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        final timeField = InkWell(
+                          onTap: _isSubmitting ? null : _pickTime,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              labelText: 'Jam',
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              suffixIcon: const Icon(
+                                Icons.schedule_outlined,
+                                size: 20,
+                              ),
                             ),
-                            suffixIcon: const Icon(
-                              Icons.schedule_outlined,
-                              size: 20,
-                            ),
+                            child: Text(Formatters.jamMenit(_selectedDate)),
                           ),
-                          child: Text(Formatters.jamMenit(_selectedDate)),
-                        ),
-                      );
+                        );
 
-                      if (constraints.maxWidth < 380) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        if (constraints.maxWidth < 380) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              dateField,
+                              const SizedBox(height: 10),
+                              timeField,
+                            ],
+                          );
+                        }
+
+                        return Row(
                           children: [
-                            dateField,
-                            const SizedBox(height: 10),
-                            timeField,
+                            Expanded(flex: 3, child: dateField),
+                            const SizedBox(width: 10),
+                            Expanded(flex: 2, child: timeField),
                           ],
                         );
-                      }
-
-                      return Row(
-                        children: [
-                          Expanded(flex: 3, child: dateField),
-                          const SizedBox(width: 10),
-                          Expanded(flex: 2, child: timeField),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _catatanController,
-                    enabled: !_isSubmitting,
-                    maxLines: 2,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: 'Catatan (opsional)',
-                      hintText: 'Contoh: Makan siang di warteg',
-                      alignLabelWithHint: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _catatanController,
+                      enabled: !_isSubmitting,
+                      minLines: 1,
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: 'Catatan (opsional)',
+                        hintText: 'Contoh: Makan siang di warteg',
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -484,7 +492,7 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(maxWidth: 640),
               child: SizedBox(
                 width: double.infinity,
                 height: 48,

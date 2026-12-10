@@ -22,7 +22,7 @@ class CategorySelector extends StatelessWidget {
 
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
+      runSpacing: 6,
       children: AppConstants.categories.map((category) {
         final isSelected = category.name == selectedCategory;
         final accentColor = category.color;
