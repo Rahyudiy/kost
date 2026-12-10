@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kost/models/expense_model.dart';
+import 'package:kost/theme/app_colors.dart';
+import 'package:kost/theme/app_theme.dart';
 import 'package:kost/utils/app_constants.dart';
 import 'package:kost/utils/formatters.dart';
 
@@ -27,7 +29,7 @@ class ExpenseTile extends StatelessWidget {
       context: context,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -41,10 +43,7 @@ class ExpenseTile extends StatelessWidget {
                   CircleAvatar(
                     radius: 22,
                     backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
-                    child: Icon(
-                      categoryInfo.icon,
-                      color: categoryInfo.color,
-                    ),
+                    child: Icon(categoryInfo.icon, color: categoryInfo.color),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -73,7 +72,9 @@ class ExpenseTile extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -90,7 +91,8 @@ class ExpenseTile extends StatelessWidget {
                       Formatters.rupiah(item.nominal),
                       style: textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: colorScheme.primary,
+                        color: AppColors.emeraldPrimary,
+                        fontFeatures: AppTheme.tabularFigures,
                       ),
                     ),
                     if (trimmedNote.isNotEmpty) ...[
@@ -102,10 +104,7 @@ class ExpenseTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        trimmedNote,
-                        style: textTheme.bodyMedium,
-                      ),
+                      Text(trimmedNote, style: textTheme.bodyMedium),
                     ],
                   ],
                 ),
@@ -147,7 +146,6 @@ class ExpenseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final categoryInfo = AppConstants.getCategoryInfo(item.kategori);
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final trimmedNote = item.catatan.trim();
     final hasNote = trimmedNote.isNotEmpty;
 
@@ -169,23 +167,34 @@ class ExpenseTile extends StatelessWidget {
       ),
       child: ListTile(
         onTap: () => _showDetailSheet(context, categoryInfo, trimmedNote),
-        leading: CircleAvatar(
-          backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: AppColors.mintSoft,
+            shape: BoxShape.circle,
+          ),
           child: Icon(
             categoryInfo.icon,
-            color: categoryInfo.color,
+            size: 20,
+            color: AppColors.emeraldPrimary,
           ),
         ),
         title: Text(
           item.kategori,
-          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          style: textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
+          ),
         ),
         subtitle: hasNote
             ? Text(
                 trimmedNote,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall,
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               )
             : null,
         trailing: Row(
@@ -193,7 +202,11 @@ class ExpenseTile extends StatelessWidget {
           children: [
             Text(
               Formatters.rupiah(item.nominal),
-              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+                fontFeatures: AppTheme.tabularFigures,
+              ),
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
