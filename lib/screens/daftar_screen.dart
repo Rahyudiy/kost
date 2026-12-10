@@ -1,6 +1,11 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import 'package:kost/models/expense_model.dart';
 import 'package:kost/providers/expense_provider.dart';
+import 'package:kost/providers/recurring_bill_provider.dart';
 import 'package:kost/screens/form_expense_screen.dart';
 import 'package:kost/theme/app_colors.dart';
 import 'package:kost/theme/app_theme.dart';
@@ -36,6 +41,7 @@ class _DaftarScreenState extends State<DaftarScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _localBillProvider?.dispose();
     super.dispose();
   }
 
@@ -78,7 +84,10 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
   }
 
-  Future<void> _handleDelete(BuildContext context, ExpenseModel item) async {
+  Future<void> _handleDeleteWithDialog(
+    BuildContext context,
+    ExpenseModel item,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -103,15 +112,94 @@ class _DaftarScreenState extends State<DaftarScreen> {
     );
 
     if (confirmed == true && context.mounted) {
-      await context.read<ExpenseProvider>().deleteExpense(item.id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Pengeluaran berhasil dihapus')),
-          );
-      }
+      await _deleteWithUndo(context, item);
     }
+  }
+
+  Future<void> _deleteWithUndo(BuildContext context, ExpenseModel item) async {
+    final deletedItem = item;
+    final expenseProvider = context.read<ExpenseProvider>();
+    await expenseProvider.deleteExpense(deletedItem.id);
+    if (!context.mounted) return;
+
+    final itemLabel = deletedItem.catatan.trim().isNotEmpty
+        ? deletedItem.catatan.trim()
+        : deletedItem.kategori;
+
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$itemLabel dihapus'),
+          action: SnackBarAction(
+            label: 'UNDO',
+            onPressed: () => expenseProvider.addExpense(deletedItem),
+          ),
+        ),
+      );
+  }
+
+  Widget _buildDismissibleExpense(
+    BuildContext context,
+    ExpenseModel expense,
+    Widget child,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.primaryContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.edit_outlined, color: colorScheme.onPrimaryContainer),
+            const SizedBox(width: 8),
+            Text(
+              'Ubah',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.errorContainer,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Hapus',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
+          ],
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await _handleEdit(context, expense);
+          return false;
+        }
+        return true;
+      },
+      onDismissed: (direction) {
+        if (direction == DismissDirection.endToStart) {
+          _deleteWithUndo(context, expense);
+        }
+      },
+      child: child,
+    );
   }
 
   void _resetFilters() {
@@ -121,6 +209,23 @@ class _DaftarScreenState extends State<DaftarScreen> {
       _selectedCategory = 'Semua';
       _sortOrder = _ExpenseSortOrder.latest;
     });
+  }
+
+  Map<DateTime, List<ExpenseModel>> _groupExpensesByDate(
+    List<ExpenseModel> expenses,
+  ) {
+    final grouped = SplayTreeMap<DateTime, List<ExpenseModel>>(
+      (a, b) => b.compareTo(a),
+    );
+    for (final expense in expenses) {
+      final dateKey = DateTime(
+        expense.tanggal.year,
+        expense.tanggal.month,
+        expense.tanggal.day,
+      );
+      grouped.putIfAbsent(dateKey, () => []).add(expense);
+    }
+    return grouped;
   }
 
   Map<DateTime, List<ExpenseModel>> _filterAndSortGroupedEntries(
@@ -188,9 +293,8 @@ class _DaftarScreenState extends State<DaftarScreen> {
 
     final categories = <String>{
       'Semua',
-      for (final entry in rawEntries)
-        for (final item in entry.value)
-          if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
+      for (final item in monthlyExpenses)
+        if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
     }.toList();
 
     final activeCategory = categories.contains(_selectedCategory)
@@ -288,7 +392,9 @@ class _DaftarScreenState extends State<DaftarScreen> {
                                     ),
                                     Expanded(
                                       child: InkWell(
-                                        borderRadius: BorderRadius.circular(100),
+                                        borderRadius: BorderRadius.circular(
+                                          100,
+                                        ),
                                         onTap: () => _pickMonth(
                                           context,
                                           provider.selectedMonth,
@@ -772,7 +878,9 @@ class _SelectedCategoryDetailCard extends StatelessWidget {
               child: Text(
                 isFilteredByThis ? 'Difilter' : 'Filter',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: isFilteredByThis ? Colors.white : AppColors.textPrimary,
+                  color: isFilteredByThis
+                      ? Colors.white
+                      : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

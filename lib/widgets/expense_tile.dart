@@ -43,10 +43,7 @@ class ExpenseTile extends StatelessWidget {
                   CircleAvatar(
                     radius: 22,
                     backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
-                    child: Icon(
-                      categoryInfo.icon,
-                      color: categoryInfo.color,
-                    ),
+                    child: Icon(categoryInfo.icon, color: categoryInfo.color),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -75,7 +72,9 @@ class ExpenseTile extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -105,10 +104,7 @@ class ExpenseTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        trimmedNote,
-                        style: textTheme.bodyMedium,
-                      ),
+                      Text(trimmedNote, style: textTheme.bodyMedium),
                     ],
                   ],
                 ),
@@ -150,7 +146,6 @@ class ExpenseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final categoryInfo = AppConstants.getCategoryInfo(item.kategori);
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final trimmedNote = item.catatan.trim();
     final hasNote = trimmedNote.isNotEmpty;
 
