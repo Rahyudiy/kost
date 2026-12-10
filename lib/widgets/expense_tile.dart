@@ -147,50 +147,68 @@ class ExpenseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final categoryInfo = AppConstants.getCategoryInfo(item.kategori);
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final trimmedNote = item.catatan.trim();
     final hasNote = trimmedNote.isNotEmpty;
 
-    return ListTile(
-      onTap: () => _showDetailSheet(context, categoryInfo, trimmedNote),
-      leading: CircleAvatar(
-        backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) async {
+        onDelete();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.errorContainer,
         child: Icon(
-          categoryInfo.icon,
-          color: categoryInfo.color,
+          Icons.delete_outline_rounded,
+          color: colorScheme.onErrorContainer,
         ),
       ),
-      title: Text(
-        item.kategori,
-        style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      ),
-      subtitle: hasNote
-          ? Text(
-              trimmedNote,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall,
-            )
-          : null,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            Formatters.rupiah(item.nominal),
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      child: ListTile(
+        onTap: () => _showDetailSheet(context, categoryInfo, trimmedNote),
+        leading: CircleAvatar(
+          backgroundColor: categoryInfo.color.withValues(alpha: 0.15),
+          child: Icon(
+            categoryInfo.icon,
+            color: categoryInfo.color,
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.edit_outlined, size: 19),
-            tooltip: 'Ubah',
-            onPressed: onEdit,
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.delete_outline_rounded, size: 19),
-            tooltip: 'Hapus',
-            onPressed: onDelete,
-          ),
-        ],
+        ),
+        title: Text(
+          item.kategori,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: hasNote
+            ? Text(
+                trimmedNote,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall,
+              )
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Formatters.rupiah(item.nominal),
+              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.edit_outlined, size: 19),
+              tooltip: 'Ubah',
+              onPressed: onEdit,
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.delete_outline_rounded, size: 19),
+              tooltip: 'Hapus',
+              onPressed: onDelete,
+            ),
+          ],
+        ),
       ),
     );
   }
