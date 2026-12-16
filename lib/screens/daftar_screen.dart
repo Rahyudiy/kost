@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import 'package:kost/models/expense_model.dart';
 import 'package:kost/providers/expense_provider.dart';
-import 'package:kost/providers/recurring_bill_provider.dart';
 import 'package:kost/screens/form_expense_screen.dart';
 import 'package:kost/theme/app_colors.dart';
 import 'package:kost/theme/app_theme.dart';
@@ -16,7 +15,6 @@ import 'package:kost/widgets/daily_expense_group.dart';
 import 'package:kost/widgets/glass/glass_category_bubbles.dart';
 import 'package:kost/widgets/glass/glass_container.dart';
 import 'package:kost/widgets/glass/glass_pill_badge.dart';
-import 'package:provider/provider.dart';
 
 enum _ExpenseSortOrder { latest, highestAmount }
 
@@ -41,7 +39,6 @@ class _DaftarScreenState extends State<DaftarScreen> {
   @override
   void dispose() {
     _searchController.dispose();
-    _localBillProvider?.dispose();
     super.dispose();
   }
 
@@ -291,9 +288,10 @@ class _DaftarScreenState extends State<DaftarScreen> {
     final categoryTotals = provider.pengeluaranPerKategori;
     final totalMonthExpense = provider.totalMonthlyExpense;
 
+    final allMonthItems = [for (final entry in rawEntries) ...entry.value];
     final categories = <String>{
       'Semua',
-      for (final item in monthlyExpenses)
+      for (final item in allMonthItems)
         if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
     }.toList();
 
@@ -767,7 +765,16 @@ class _DaftarScreenState extends State<DaftarScreen> {
                                         onEditItem: (item) =>
                                             _handleEdit(context, item),
                                         onDeleteItem: (item) =>
-                                            _handleDelete(context, item),
+                                            _handleDeleteWithDialog(
+                                              context,
+                                              item,
+                                            ),
+                                        itemWrapper: (item, child) =>
+                                            _buildDismissibleExpense(
+                                              context,
+                                              item,
+                                              child,
+                                            ),
                                       );
                                     }).toList(),
                                   ),

@@ -146,6 +146,7 @@ class ExpenseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final categoryInfo = AppConstants.getCategoryInfo(item.kategori);
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final trimmedNote = item.catatan.trim();
     final hasNote = trimmedNote.isNotEmpty;
 
