@@ -1,62 +1,83 @@
 import 'package:flutter/material.dart';
+import 'package:kost/models/expense_model.dart';
+import 'package:kost/utils/app_constants.dart';
+import 'package:kost/utils/formatters.dart';
 
-import '../models/expense_model.dart';
-import '../utils/app_constants.dart';
-import '../utils/formatters.dart';
-
-/// Item baris transaksi yang menampilkan kategori, catatan, dan nominal.
 class ExpenseListTile extends StatelessWidget {
   const ExpenseListTile({
     super.key,
     required this.expense,
-    required this.onTap,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final ExpenseModel expense;
-  final VoidCallback onTap;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = AppConstants.getColor(expense.kategori);
-    final icon = AppConstants.getIcon(expense.kategori);
+    final categoryConfig = AppConstants.getCategoryConfig(expense.kategori);
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final hasNote = expense.catatan.trim().isNotEmpty;
 
-    return ListTile(
-      onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: color.withValues(alpha: 0.14),
-        child: Icon(icon, color: color, size: 20),
-      ),
-      title: Text(
-        expense.catatan.isNotEmpty ? expense.catatan : expense.kategori,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-      ),
-      subtitle: Text(
-        '${expense.kategori} • ${Formatters.jamMenit(expense.tanggal)}',
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) async {
+        onDelete();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: colorScheme.errorContainer,
+        child: Icon(
+          Icons.delete_outline_rounded,
+          color: colorScheme.onErrorContainer,
         ),
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            Formatters.rupiah(expense.nominal),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.error,
+      child: ListTile(
+        onTap: onEdit,
+        leading: CircleAvatar(
+          backgroundColor: categoryConfig.color.withValues(alpha: 0.15),
+          child: Icon(
+            categoryConfig.icon,
+            color: categoryConfig.color,
+          ),
+        ),
+        title: Text(
+          expense.kategori,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        subtitle: hasNote
+            ? Text(
+                expense.catatan.trim(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall,
+              )
+            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Formatters.rupiah(expense.nominal),
+              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, size: 20),
-            tooltip: 'Hapus transaksi',
-            onPressed: onDelete,
-          ),
-        ],
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              tooltip: 'Ubah',
+              onPressed: onEdit,
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, size: 20),
+              tooltip: 'Hapus',
+              onPressed: onDelete,
+            ),
+          ],
+        ),
       ),
     );
   }

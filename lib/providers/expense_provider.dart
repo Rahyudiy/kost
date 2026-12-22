@@ -1,11 +1,14 @@
 import 'dart:collection';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../models/expense_model.dart';
 import '../services/storage_service.dart';
 import '../utils/app_constants.dart';
 import '../utils/formatters.dart';
+
+/// Status batas aman pengeluaran harian berdasarkan sisa budget bulanan.
+enum SafeToSpendStatus { aman, hemat, overbudget }
 
 /// State management utama untuk transaksi pengeluaran, budget bulanan,
 /// filter bulan, dan pengelompokan transaksi per tanggal.
@@ -24,6 +27,16 @@ class ExpenseProvider extends ChangeNotifier {
   double get monthlyBudget => _monthlyBudget;
   DateTime get selectedMonth => _selectedMonth;
 
+  /// Kunci bulan aktif dengan format `"YYYY-MM"`.
+  String get selectedMonthKey =>
+      '${_selectedMonth.year}-${_selectedMonth.month.toString().padLeft(2, '0')}';
+
+  /// Bernilai `true` jika periode yang dipilih adalah bulan dan tahun berjalan.
+  bool get isCurrentMonth {
+    final now = DateTime.now();
+    return _selectedMonth.year == now.year && _selectedMonth.month == now.month;
+  }
+
   /// Seluruh transaksi yang tersimpan, diurutkan dari terbaru.
   List<ExpenseModel> get allExpenses => List.unmodifiable(_expenses);
 
@@ -41,10 +54,40 @@ class ExpenseProvider extends ChangeNotifier {
     return items;
   }
 
+  /// Alias kontrak Phase 2 untuk transaksi pada bulan aktif.
+  List<ExpenseModel> get filteredExpensesByMonth => filteredExpenses;
+
   double get totalPengeluaranBulanIni =>
       filteredExpenses.fold(0, (sum, item) => sum + item.nominal);
 
+  /// Alias kontrak Phase 2 untuk total pengeluaran bulan aktif.
+  double get totalMonthlyExpense => totalPengeluaranBulanIni;
+
   double get sisaBudget => _monthlyBudget - totalPengeluaranBulanIni;
+
+  /// Alias kontrak Phase 2 untuk sisa budget bulan aktif.
+  double get remainingBudget => monthlyBudget - totalMonthlyExpense;
+
+  /// Sisa hari pada bulan berjalan (inklusif hari ini), atau `0` untuk bulan lampau.
+  int get remainingDaysInMonth {
+    if (!isCurrentMonth) return 0;
+    final now = DateTime.now();
+    final totalDays = DateUtils.getDaysInMonth(now.year, now.month);
+    return (totalDays - now.day + 1).clamp(1, 31);
+  }
+
+  /// Rekomendasi batas aman pengeluaran per hari untuk sisa bulan berjalan.
+  double get safeToSpendPerDay {
+    if (remainingDaysInMonth <= 0 || remainingBudget <= 0) return 0.0;
+    return remainingBudget / remainingDaysInMonth;
+  }
+
+  /// Status indikator safe-to-spend berdasarkan proporsi sisa budget.
+  SafeToSpendStatus get safeToSpendStatus {
+    if (remainingBudget <= 0) return SafeToSpendStatus.overbudget;
+    if (remainingBudget < monthlyBudget * 0.2) return SafeToSpendStatus.hemat;
+    return SafeToSpendStatus.aman;
+  }
 
   double get persentasePenggunaan {
     if (_monthlyBudget <= 0) return 0;
@@ -143,6 +186,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   void nextMonth() {
+    if (isCurrentMonth) return;
     setSelectedMonth(DateTime(_selectedMonth.year, _selectedMonth.month + 1));
   }
 

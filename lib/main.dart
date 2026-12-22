@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/expense_provider.dart';
 import 'screens/main_navigation.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
   runApp(const KostApp());
 }
 
@@ -25,15 +33,12 @@ class KostApp extends StatelessWidget {
         ChangeNotifierProvider<ExpenseProvider>(
           create: (_) => expenseProvider ?? (ExpenseProvider()..loadData()),
         ),
+        // TODO(phase2-integration): Daftarkan RecurringBillProvider()..loadBills() & SavingsProvider()..loadGoals() saat integrasi tim
       ],
       child: MaterialApp(
         title: 'Catatan Pengeluaran Kos',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-          textTheme: GoogleFonts.poppinsTextTheme(),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.lightTheme,
         home: const MainNavigation(),
       ),
     );
