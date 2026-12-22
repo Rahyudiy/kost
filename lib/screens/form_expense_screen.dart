@@ -7,6 +7,8 @@ import 'package:kost/providers/expense_provider.dart';
 import 'package:kost/utils/app_constants.dart';
 import 'package:kost/utils/formatters.dart';
 import 'package:kost/widgets/category_selector.dart';
+import 'package:kost/widgets/quick_input_chips.dart';
+import 'package:kost/widgets/savings_jar_card.dart';
 
 /// Form tambah atau ubah transaksi pengeluaran harian dengan validasi input.
 class FormExpenseScreen extends StatefulWidget {
@@ -27,8 +29,6 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
   late String _selectedCategory;
   late DateTime _selectedDate;
   bool _isSubmitting = false;
-
-  static const List<int> _quickNominals = [10000, 25000, 50000, 100000];
 
   @override
   void initState() {
@@ -116,12 +116,27 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
     });
   }
 
-  void _applyQuickNominal(int amount) {
-    final text = amount.toString();
-    _nominalController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+  void _addNominalAmount(int added) {
+    final digitsOnly = _nominalController.text.replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
     );
+    final current = int.tryParse(digitsOnly) ?? 0;
+    final nextText = (current + added).toString();
+    _nominalController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
+  }
+
+  void _applyNoteTemplate(String title, String category) {
+    _catatanController.value = TextEditingValue(
+      text: title,
+      selection: TextSelection.collapsed(offset: title.length),
+    );
+    setState(() {
+      _selectedCategory = AppConstants.getCategoryInfo(category).name;
+    });
   }
 
   Future<void> _confirmDelete() async {
@@ -327,18 +342,11 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: _quickNominals.map((amount) {
-                              return ActionChip(
-                                label: Text(Formatters.rupiah(amount)),
-                                onPressed: _isSubmitting
-                                    ? null
-                                    : () => _applyQuickNominal(amount),
-                              );
-                            }).toList(),
+                          const SizedBox(height: 10),
+                          QuickInputChips(
+                            enabled: !_isSubmitting,
+                            onAddNominal: _addNominalAmount,
+                            onSelectTemplate: _applyNoteTemplate,
                           ),
                         ],
                       ),
@@ -474,6 +482,8 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    const SavingsJarCard(),
                   ],
                 ),
               ),
