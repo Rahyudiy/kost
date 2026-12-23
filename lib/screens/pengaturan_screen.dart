@@ -570,7 +570,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'KostFinance',
+                                    'SakuKost',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelLarge?.copyWith(

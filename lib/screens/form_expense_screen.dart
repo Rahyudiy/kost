@@ -9,6 +9,8 @@ import 'package:kost/theme/app_theme.dart';
 import 'package:kost/utils/app_constants.dart';
 import 'package:kost/utils/formatters.dart';
 import 'package:kost/widgets/category_selector.dart';
+import 'package:kost/widgets/quick_input_chips.dart';
+import 'package:kost/widgets/savings_jar_card.dart';
 import 'package:kost/widgets/glass/glass_container.dart';
 
 /// Form tambah/ubah transaksi dengan header emerald real-time preview dan white rounded sheet.
@@ -30,8 +32,6 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
   late String _selectedCategory;
   late DateTime _selectedDate;
   bool _isSubmitting = false;
-
-  static const List<int> _quickNominals = [10000, 25000, 50000, 100000];
 
   @override
   void initState() {
@@ -119,12 +119,27 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
     });
   }
 
-  void _applyQuickNominal(int amount) {
-    final text = amount.toString();
-    _nominalController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+  void _addNominalAmount(int added) {
+    final digitsOnly = _nominalController.text.replaceAll(
+      RegExp(r'[^0-9]'),
+      '',
     );
+    final current = int.tryParse(digitsOnly) ?? 0;
+    final nextText = (current + added).toString();
+    _nominalController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
+  }
+
+  void _applyNoteTemplate(String title, String category) {
+    _catatanController.value = TextEditingValue(
+      text: title,
+      selection: TextSelection.collapsed(offset: title.length),
+    );
+    setState(() {
+      _selectedCategory = AppConstants.getCategoryInfo(category).name;
+    });
   }
 
   Future<void> _confirmDelete() async {
@@ -375,17 +390,10 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
                             },
                           ),
                           const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: _quickNominals.map((amount) {
-                              return ActionChip(
-                                label: Text(Formatters.rupiah(amount)),
-                                onPressed: _isSubmitting
-                                    ? null
-                                    : () => _applyQuickNominal(amount),
-                              );
-                            }).toList(),
+                          QuickInputChips(
+                            enabled: !_isSubmitting,
+                            onAddNominal: _addNominalAmount,
+                            onSelectTemplate: _applyNoteTemplate,
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -489,42 +497,48 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
                                 );
                               }
 
-                              return Row(
-                                children: [
-                                  Expanded(flex: 3, child: dateField),
-                                  const SizedBox(width: 10),
-                                  Expanded(flex: 2, child: timeField),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          TextFormField(
-                            controller: _catatanController,
-                            enabled: !_isSubmitting,
-                            maxLines: 2,
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: TextInputAction.done,
-                            decoration: const InputDecoration(
-                              labelText: 'Catatan (opsional)',
-                              hintText: 'Contoh: Makan siang di warteg',
-                              alignLabelWithHint: true,
-                            ),
-                          ),
-                        ],
+                        return Row(
+                          children: [
+                            Expanded(flex: 3, child: dateField),
+                            const SizedBox(width: 10),
+                            Expanded(flex: 2, child: timeField),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _catatanController,
+                      enabled: !_isSubmitting,
+                      minLines: 1,
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: 'Catatan (opsional)',
+                        hintText: 'Contoh: Makan siang di warteg',
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 20),
+                    const SavingsJarCard(),
+                  ],
                 ),
               ),
             ),
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: ColoredBox(color: AppColors.canvasLight),
-            ),
-          ],
+          ),
         ),
       ),
+      const SliverFillRemaining(
+        hasScrollBody: false,
+        child: ColoredBox(color: AppColors.canvasLight),
+      ),
+    ],
+  ),
+),
       bottomNavigationBar: SafeArea(
         child: Container(
           color: AppColors.canvasLight,

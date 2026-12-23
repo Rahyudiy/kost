@@ -44,78 +44,78 @@ class _DailyExpenseGroupState extends State<DailyExpenseGroup> {
           side: const BorderSide(color: AppColors.hairlineBorder, width: 1),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: () => setState(() => _isExpanded = !_isExpanded),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            Formatters.tanggalLengkap(widget.date),
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          Formatters.tanggalLengkap(widget.date),
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${widget.items.length} catatan',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${widget.items.length} catatan',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.textSecondary,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      Formatters.rupiah(widget.dailyTotal),
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.emeraldPrimary,
-                        fontFeatures: AppTheme.tabularFigures,
-                      ),
+                  ),
+                  Text(
+                    Formatters.rupiah(widget.dailyTotal),
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.emeraldPrimary,
+                      fontFeatures: AppTheme.tabularFigures,
                     ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      _isExpanded
-                          ? Icons.expand_less_rounded
-                          : Icons.expand_more_rounded,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _isExpanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
               ),
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              child: _isExpanded
-                  ? Column(
-                      children: [
-                        const Divider(
-                          height: 1,
-                          color: AppColors.hairlineBorder,
-                        ),
-                        ...widget.items.map((item) {
-                          final tile = ExpenseTile(
-                            item: item,
-                            onEdit: () => widget.onEditItem(item),
-                            onDelete: () => widget.onDeleteItem(item),
-                          );
-                          return widget.itemWrapper?.call(item, tile) ?? tile;
-                        }),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: _isExpanded
+                ? Column(
+                    children: [
+                      const Divider(
+                        height: 1,
+                        color: AppColors.hairlineBorder,
+                      ),
+                      ...widget.items.map((item) {
+                        final tile = ExpenseTile(
+                          item: item,
+                          onEdit: () => widget.onEditItem(item),
+                          onDelete: () => widget.onDeleteItem(item),
+                        );
+                        return widget.itemWrapper?.call(item, tile) ?? tile;
+                      }),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
       ),
     );
   }

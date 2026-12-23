@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -136,69 +134,6 @@ class _DaftarScreenState extends State<DaftarScreen> {
       );
   }
 
-  Widget _buildDismissibleExpense(
-    BuildContext context,
-    ExpenseModel expense,
-    Widget child,
-  ) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Dismissible(
-      key: ValueKey(expense.id),
-      direction: DismissDirection.horizontal,
-      background: Container(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        color: colorScheme.primaryContainer,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.edit_outlined, color: colorScheme.onPrimaryContainer),
-            const SizedBox(width: 8),
-            Text(
-              'Ubah',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: colorScheme.onPrimaryContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-      secondaryBackground: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        color: colorScheme.errorContainer,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Hapus',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: colorScheme.onErrorContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
-          ],
-        ),
-      ),
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          await _handleEdit(context, expense);
-          return false;
-        }
-        return true;
-      },
-      onDismissed: (direction) {
-        if (direction == DismissDirection.endToStart) {
-          _deleteWithUndo(context, expense);
-        }
-      },
-      child: child,
-    );
-  }
-
   void _resetFilters() {
     _searchController.clear();
     setState(() {
@@ -206,23 +141,6 @@ class _DaftarScreenState extends State<DaftarScreen> {
       _selectedCategory = 'Semua';
       _sortOrder = _ExpenseSortOrder.latest;
     });
-  }
-
-  Map<DateTime, List<ExpenseModel>> _groupExpensesByDate(
-    List<ExpenseModel> expenses,
-  ) {
-    final grouped = SplayTreeMap<DateTime, List<ExpenseModel>>(
-      (a, b) => b.compareTo(a),
-    );
-    for (final expense in expenses) {
-      final dateKey = DateTime(
-        expense.tanggal.year,
-        expense.tanggal.month,
-        expense.tanggal.day,
-      );
-      grouped.putIfAbsent(dateKey, () => []).add(expense);
-    }
-    return grouped;
   }
 
   Map<DateTime, List<ExpenseModel>> _filterAndSortGroupedEntries(
@@ -285,13 +203,13 @@ class _DaftarScreenState extends State<DaftarScreen> {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final rawEntries = provider.groupedExpensesByDate.entries.toList();
+    final monthlyExpenses = provider.filteredExpensesByMonth;
     final categoryTotals = provider.pengeluaranPerKategori;
     final totalMonthExpense = provider.totalMonthlyExpense;
 
-    final allMonthItems = [for (final entry in rawEntries) ...entry.value];
     final categories = <String>{
       'Semua',
-      for (final item in allMonthItems)
+      for (final item in monthlyExpenses)
         if (item.kategori.trim().isNotEmpty) item.kategori.trim(),
     }.toList();
 
@@ -768,12 +686,6 @@ class _DaftarScreenState extends State<DaftarScreen> {
                                             _handleDeleteWithDialog(
                                               context,
                                               item,
-                                            ),
-                                        itemWrapper: (item, child) =>
-                                            _buildDismissibleExpense(
-                                              context,
-                                              item,
-                                              child,
                                             ),
                                       );
                                     }).toList(),
