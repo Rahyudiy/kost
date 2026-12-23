@@ -55,7 +55,7 @@ void main() {
     await tester.pumpWidget(KostApp(expenseProvider: provider));
     await tester.pumpAndSettle();
 
-    expect(find.text('KostFinance'), findsOneWidget);
+    expect(find.text('SakuKost'), findsOneWidget);
     expect(find.byType(FloatingGlassNavbar), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
     expect(find.text('Pengaturan'), findsOneWidget);

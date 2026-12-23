@@ -144,7 +144,7 @@ class BerandaScreen extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              'KostFinance',
+                              'SakuKost',
                               style: theme.textTheme.titleLarge?.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,

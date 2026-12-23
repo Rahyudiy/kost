@@ -532,6 +532,13 @@ class _FormExpenseScreenState extends State<FormExpenseScreen> {
           ),
         ),
       ),
+      const SliverFillRemaining(
+        hasScrollBody: false,
+        child: ColoredBox(color: AppColors.canvasLight),
+      ),
+    ],
+  ),
+),
       bottomNavigationBar: SafeArea(
         child: Container(
           color: AppColors.canvasLight,

@@ -102,8 +102,8 @@ class _DailyExpenseGroupState extends State<DailyExpenseGroup> {
                         height: 1,
                         color: AppColors.hairlineBorder,
                       ),
-                      ...widget.items.map(
-                        (item) => ExpenseTile(
+                      ...widget.items.map((item) {
+                        final tile = ExpenseTile(
                           item: item,
                           onEdit: () => widget.onEditItem(item),
                           onDelete: () => widget.onDeleteItem(item),
